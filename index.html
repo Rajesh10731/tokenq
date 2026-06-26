@@ -1,0 +1,2092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TokenQ</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --green:#1D9E75; --green-dark:#0F6E56; --green-light:#E1F5EE; --green-mid:#9FE1CB;
+  --purple:#7C3AED; --purple-light:#EDE9FE; --purple-mid:#C4B5FD;
+  --amber:#854F0B; --amber-light:#FAEEDA;
+  --red:#A32D2D; --red-light:#FCEBEB;
+  --blue:#185FA5; --blue-light:#E6F1FB;
+  --bg:#F7F6F2; --surface:#FFF; --surface2:#F0EEE8;
+  --border:rgba(0,0,0,0.09); --border2:rgba(0,0,0,0.15);
+  --text:#1A1A18; --text2:#6B6A65; --text3:#A8A7A2;
+  --radius:14px; --radius-sm:9px; --pill:50px;
+  --accent:var(--green); --accent-light:var(--green-light); --accent-mid:var(--green-mid); --accent-dark:var(--green-dark);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px}
+.app-layout{display:flex;flex-direction:column;align-items:center;width:100%;max-width:420px;position:relative}
+.phone, .admin-frame{width:100%;max-width:420px;background:var(--surface);border-radius:36px;overflow:hidden;box-shadow:0 32px 80px rgba(0,0,0,0.18),0 2px 8px rgba(0,0,0,0.08);min-height:780px;display:none;flex-direction:column;position:relative}
+.phone.active-view, .admin-frame.active-view{display:flex}
+.statusbar{background:var(--surface);padding:14px 24px 6px;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:500;color:var(--text)}
+.screen{display:none;flex-direction:column;flex:1;overflow:hidden}
+.screen.active{display:flex;animation:fadeUp .22s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.scrollable{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.scrollable::-webkit-scrollbar{display:none}
+
+/* VIEW SWITCHER */
+.vsw{display:flex;gap:6px;padding:10px 20px 0;background:var(--surface)}
+.vsw-btn{flex:1;padding:8px;border-radius:var(--radius-sm);border:1.5px solid var(--border2);background:var(--surface2);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;transition:all .18s}
+.vsw-btn.active{background:var(--text);color:#fff;border-color:var(--text)}
+
+/* TOPBAR */
+.topbar{padding:13px 22px 11px;display:flex;align-items:center;gap:12px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0}
+.topbar-title{font-size:16px;font-weight:600;color:var(--text);flex:1}
+.back-btn{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--border2);background:var(--surface2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;color:var(--text);flex-shrink:0}
+
+/* HOME HEADER */
+.home-header{background:var(--text);padding:16px 22px 20px;color:white;flex-shrink:0}
+.home-header-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
+.app-brand{font-size:22px;font-weight:600;letter-spacing:-.5px}
+.app-brand span{color:var(--green-mid)}
+.loc{font-size:12px;color:rgba(255,255,255,.55);margin-top:2px}
+.notif-btn{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer}
+.search-bar{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.12);border-radius:var(--radius-sm);padding:11px 14px;border:1px solid rgba(255,255,255,.15)}
+.search-bar input{background:none;border:none;outline:none;flex:1;font-family:'DM Sans',sans-serif;font-size:14px;color:white}
+.search-bar input::placeholder{color:rgba(255,255,255,.4)}
+
+/* VERTICAL TABS */
+.vtabs{display:flex;gap:8px;padding:12px 20px 0;overflow-x:auto;background:var(--surface);flex-shrink:0}
+.vtabs::-webkit-scrollbar{display:none}
+.vtab{white-space:nowrap;padding:8px 14px;border-radius:var(--pill);font-size:13px;font-weight:500;border:1.5px solid var(--border2);background:var(--surface);color:var(--text2);cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:5px}
+.vtab.active{background:var(--text);color:white;border-color:var(--text)}
+.vtab-dot{width:7px;height:7px;border-radius:50%}
+
+/* CATEGORY PILLS */
+.cats{display:flex;gap:8px;padding:10px 20px 0;overflow-x:auto;flex-shrink:0}
+.cats::-webkit-scrollbar{display:none}
+.cat-pill{white-space:nowrap;padding:6px 13px;border-radius:var(--pill);font-size:12px;font-weight:500;border:1.5px solid var(--border2);background:var(--surface);color:var(--text2);cursor:pointer;transition:all .15s}
+.cat-pill.active{background:var(--accent);color:white;border-color:var(--accent)}
+
+.pad{padding:14px 20px}
+.sec-label{font-size:11px;font-weight:600;letter-spacing:.06em;color:var(--text3);text-transform:uppercase;margin:14px 0 8px}
+.sec-label:first-child{margin-top:0}
+
+/* CARDS */
+.card{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;cursor:pointer;transition:border-color .15s,transform .1s}
+.card:active{transform:scale(.985)}
+.card-row{display:flex;align-items:flex-start;gap:12px}
+.card-icon{width:48px;height:48px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.card-name{font-size:15px;font-weight:600;color:var(--text);margin-bottom:3px}
+.card-meta{font-size:12px;color:var(--text2);margin-bottom:7px}
+.card-pills{display:flex;gap:6px;flex-wrap:wrap}
+.rating{font-size:13px;font-weight:600;color:#B07D10;white-space:nowrap}
+
+/* PILLS */
+.pill{font-size:11px;font-weight:600;padding:3px 9px;border-radius:var(--pill)}
+.pg{background:var(--green-light);color:var(--green-dark)}
+.pa{background:var(--amber-light);color:var(--amber)}
+.pr{background:var(--red-light);color:var(--red)}
+.pb{background:var(--blue-light);color:var(--blue)}
+.pp{background:var(--purple-light);color:var(--purple)}
+.pgr{background:var(--surface2);color:var(--text2)}
+
+/* HERO (detail page) */
+.hero{background:var(--text);padding:18px 22px 22px;color:white;flex-shrink:0}
+.hero-row{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.hero-icon{width:58px;height:58px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:28px;background:rgba(255,255,255,.12);flex-shrink:0}
+.hero-name{font-size:17px;font-weight:600;line-height:1.3}
+.hero-sub{font-size:13px;color:rgba(255,255,255,.55);margin-top:3px}
+.stat-row{display:flex;gap:8px}
+.stat-box{flex:1;background:rgba(255,255,255,.1);border-radius:var(--radius-sm);padding:10px;text-align:center}
+.stat-num{font-size:19px;font-weight:600}
+.stat-lbl{font-size:10px;color:rgba(255,255,255,.5);margin-top:2px}
+
+/* INFO LIST */
+.ilist{border-radius:var(--radius);border:1.5px solid var(--border);overflow:hidden}
+.irow{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);background:var(--surface)}
+.irow:last-child{border-bottom:none}
+.ilabel{font-size:13px;color:var(--text2);display:flex;align-items:center;gap:7px}
+.ival{font-size:13px;font-weight:500;color:var(--text)}
+
+/* PROGRESS */
+.prog{height:5px;background:var(--surface2);border-radius:3px;overflow:hidden;margin:12px 0 5px}
+.prog-fill{height:100%;border-radius:3px;background:var(--accent)}
+.prog-lbl{font-size:12px;color:var(--text2)}
+
+/* BUTTONS */
+.btn-p{background:var(--accent);color:white;border:none;border-radius:var(--radius-sm);padding:13px 20px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;cursor:pointer;width:100%;transition:opacity .15s,transform .1s;letter-spacing:-.2px}
+.btn-p:active{opacity:.85;transform:scale(.98)}
+.btn-s{background:var(--surface2);color:var(--text);border:1.5px solid var(--border2);border-radius:var(--radius-sm);padding:11px 20px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;width:100%;transition:all .15s;text-align:center}
+
+/* STEP BAR */
+.step-bar{display:flex;align-items:center;padding:12px 22px 10px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0}
+.sdot{width:27px;height:27px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0;transition:all .2s}
+.sdot.done{background:var(--accent);color:white}
+.sdot.act{background:var(--text);color:white}
+.sdot.idle{background:var(--surface2);color:var(--text3);border:1.5px solid var(--border2)}
+.sline{flex:1;height:2px;background:var(--border2);margin:0 3px}
+.sline.done{background:var(--accent)}
+.bstep{display:none}
+.bstep.active{display:block}
+
+/* SLOT GRID */
+.slot-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.slot-btn{padding:11px 6px;border:1.5px solid var(--border2);border-radius:var(--radius-sm);background:var(--surface);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;cursor:pointer;color:var(--text);text-align:center;transition:all .15s;line-height:1.4}
+.slot-btn.sel{border-color:var(--accent);border-width:2px;color:var(--accent-dark);background:var(--accent-light)}
+.slot-btn.full{background:var(--surface2);color:var(--text3);cursor:not-allowed;text-decoration:line-through;border-color:var(--border)}
+.slot-count{font-size:10px;font-weight:400;display:block;margin-top:2px}
+
+/* SERVICE CARDS (saloon) */
+.svc-card{display:flex;align-items:center;gap:12px;padding:13px 14px;border:1.5px solid var(--border2);border-radius:var(--radius-sm);margin-bottom:8px;cursor:pointer;transition:all .15s;background:var(--surface)}
+.svc-card.sel{border-color:var(--accent);border-width:2px;background:var(--accent-light)}
+.svc-icon{width:40px;height:40px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:20px;background:var(--surface2);flex-shrink:0}
+.svc-name{font-size:14px;font-weight:500;color:var(--text)}
+.svc-meta{font-size:12px;color:var(--text2);margin-top:2px}
+.svc-price{font-size:15px;font-weight:600;color:var(--accent-dark);margin-left:auto;flex-shrink:0}
+
+/* STYLIST CARDS */
+.stylist-card{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1.5px solid var(--border2);border-radius:var(--radius-sm);margin-bottom:8px;cursor:pointer;transition:all .15s;background:var(--surface)}
+.stylist-card.sel{border-color:var(--accent);border-width:2px;background:var(--accent-light)}
+.stylist-avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;background:var(--surface2);flex-shrink:0;font-weight:600;font-size:14px}
+
+/* FOR-TOGGLE */
+.for-toggle{display:flex;gap:8px;margin-bottom:16px}
+.for-btn{flex:1;padding:13px 8px;border:1.5px solid var(--border2);border-radius:var(--radius);background:var(--surface);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;text-align:center;transition:all .15s;line-height:1.5}
+.for-btn .fi{font-size:22px;display:block;margin-bottom:4px}
+.for-btn.sel{border-color:var(--accent);border-width:2px;background:var(--accent-light);color:var(--accent-dark)}
+
+/* GENDER */
+.gender-toggle{display:flex;gap:8px}
+.gbtn{flex:1;padding:10px 6px;border:1.5px solid var(--border2);border-radius:var(--radius-sm);background:var(--surface);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;text-align:center;transition:all .15s}
+.gbtn.sel{border-color:var(--accent);border-width:2px;background:var(--accent-light);color:var(--accent-dark)}
+
+/* CHIPS */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{padding:7px 12px;border:1.5px solid var(--border2);border-radius:var(--pill);background:var(--surface);font-size:13px;color:var(--text2);cursor:pointer;transition:all .15s}
+.chip.sel{border-color:var(--accent);background:var(--accent-light);color:var(--accent-dark);font-weight:500}
+
+/* FORM */
+.fg{margin-bottom:13px}
+.fl{font-size:12px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px;display:block}
+.fi-input{width:100%;padding:11px 13px;border:1.5px solid var(--border2);border-radius:var(--radius-sm);background:var(--surface);font-family:'DM Sans',sans-serif;font-size:14px;color:var(--text);outline:none;transition:border-color .15s}
+.fi-input:focus{border-color:var(--accent)}
+.fi-select{width:100%;padding:11px 13px;border:1.5px solid var(--border2);border-radius:var(--radius-sm);background:var(--surface);font-family:'DM Sans',sans-serif;font-size:14px;color:var(--text);outline:none;appearance:none;cursor:pointer}
+.fi-textarea{width:100%;padding:11px 13px;border:1.5px solid var(--border2);border-radius:var(--radius-sm);background:var(--surface);font-family:'DM Sans',sans-serif;font-size:14px;color:var(--text);outline:none;resize:none;min-height:75px;transition:border-color .15s}
+.fi-textarea:focus{border-color:var(--accent)}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* REVIEW SUMMARY */
+.rsum{background:var(--surface2);border-radius:var(--radius);padding:15px;margin-bottom:12px}
+.rsum-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:10px}
+.rs-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px}
+.rs-row:last-child{border-bottom:none}
+.rs-l{color:var(--text2)}
+.rs-v{font-weight:500;color:var(--text);text-align:right;max-width:60%}
+
+/* PAYMENT */
+.pay-total{background:var(--accent-light);border-radius:var(--radius);padding:15px 16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.pay-total-lbl{font-size:14px;color:var(--accent-dark);font-weight:500}
+.pay-total-amt{font-size:24px;font-weight:600;color:var(--accent-dark);font-family:'DM Mono',monospace}
+.upi-opt{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1.5px solid var(--border2);border-radius:var(--radius-sm);margin-bottom:8px;cursor:pointer;background:var(--surface);transition:all .15s}
+.upi-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.upi-name{font-size:14px;font-weight:500;color:var(--text);flex:1}
+
+/* TOKEN HERO */
+.token-hero{background:var(--text);padding:26px 22px 26px;text-align:center;color:white;flex-shrink:0}
+.token-lbl{font-size:12px;color:rgba(255,255,255,.5);margin-bottom:6px}
+.token-num{font-family:'DM Mono',monospace;font-size:60px;font-weight:500;color:var(--accent-mid);line-height:1;letter-spacing:-2px;margin-bottom:6px}
+.token-clinic{font-size:13px;color:rgba(255,255,255,.45)}
+
+/* QUEUE TRACKER */
+.qtracker{background:var(--surface2);border-radius:var(--radius);padding:15px;margin-bottom:12px}
+.qt-dots{display:flex;gap:4px;flex:1;margin:0 8px}
+.qt-dot{flex:1;height:5px;border-radius:3px;background:var(--border2)}
+.qt-dot.done{background:var(--accent)}
+.qt-dot.cur{background:var(--amber)}
+.qt-lbl{font-size:12px;color:var(--text2);font-family:'DM Mono',monospace;font-weight:500}
+
+/* ALERT BOXES */
+.alert{border-radius:var(--radius-sm);padding:12px 13px;display:flex;gap:10px;align-items:flex-start;margin-bottom:11px}
+.alert-g{background:var(--green-light)}
+.alert-a{background:var(--amber-light)}
+.alert-b{background:var(--blue-light)}
+.alert-txt{font-size:13px;line-height:1.5}
+.alert-txt strong{font-weight:600;display:block;margin-bottom:1px}
+.alert-g .alert-txt{color:var(--green-dark)}
+.alert-a .alert-txt{color:var(--amber)}
+.alert-b .alert-txt{color:var(--blue)}
+
+/* BOTTOM NAV */
+.bottom-nav{display:flex;background:var(--surface);border-top:1px solid var(--border);padding:8px 0 14px;flex-shrink:0}
+.bnav{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:var(--text3);cursor:pointer;padding:5px 4px;transition:color .15s}
+.bnav.active{color:var(--accent)}
+.bnav-icon{font-size:21px}
+
+/* ADMIN */
+.admin-hdr{background:var(--text);padding:16px 22px 18px;color:white;flex-shrink:0}
+.admin-name{font-size:17px;font-weight:600}
+.admin-sub{font-size:12px;color:rgba(255,255,255,.5);margin-top:2px;margin-bottom:14px}
+.stat-grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.stat4{background:rgba(255,255,255,.1);border-radius:var(--radius-sm);padding:9px 6px;text-align:center}
+.stat4-num{font-size:19px;font-weight:600}
+.stat4-lbl{font-size:10px;color:rgba(255,255,255,.5);margin-top:1px}
+.admin-tabs{display:flex;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0}
+.atab{flex:1;text-align:center;padding:11px 4px;font-size:12px;font-weight:500;color:var(--text2);cursor:pointer;border-bottom:2.5px solid transparent;transition:all .15s}
+.atab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.qi{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.qi:last-child{border-bottom:none}
+.tkbadge{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'DM Mono',monospace;font-size:12px;font-weight:500;flex-shrink:0}
+.qi-name{font-size:14px;font-weight:500;color:var(--text)}
+.qi-det{font-size:12px;color:var(--text2);margin-top:1px}
+.btn-acc{background:var(--green-light);color:var(--green-dark);border:none;border-radius:7px;padding:6px 11px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;cursor:pointer}
+.btn-rej{background:var(--red-light);color:var(--red);border:none;border-radius:7px;padding:6px 11px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;cursor:pointer}
+.btn-done{background:var(--text);color:white;border:none;border-radius:7px;padding:6px 11px;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;cursor:pointer}
+.ctrl-card{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);padding:13px 15px;margin-bottom:10px}
+.ctrl-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:11px}
+.lim-row{display:flex;align-items:center;gap:10px}
+.lim-val{font-family:'DM Mono',monospace;font-size:28px;font-weight:500;color:var(--text);flex:1;text-align:center}
+.lim-btn{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--border2);background:var(--surface2);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text);font-family:'DM Sans',sans-serif}
+.act-btn{display:flex;align-items:center;gap:10px;width:100%;padding:11px 13px;border:1.5px solid var(--border2);border-radius:var(--radius-sm);background:var(--surface);font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;color:var(--text);cursor:pointer;margin-bottom:8px;text-align:left;transition:background .15s}
+.act-btn:hover{background:var(--surface2)}
+.act-btn.danger{color:var(--red);border-color:rgba(163,45,45,.2)}
+.act-icon{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.notice{background:var(--surface2);border-left:3px solid var(--accent);border-radius:0 var(--radius-sm) var(--radius-sm) 0;padding:10px 12px;margin-bottom:9px;font-size:13px;color:var(--text2)}
+
+/* SIMULATOR FLOATING CARD */
+.sim-fab{position:absolute;bottom:75px;right:16px;width:44px;height:44px;border-radius:50%;background:var(--text);color:#fff;box-shadow:0 4px 12px rgba(0,0,0,0.25);display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;z-index:9999;transition:transform 0.15s}
+.sim-fab:active{transform:scale(0.92)}
+.sim-panel{position:absolute;bottom:125px;right:16px;width:240px;background:var(--surface);border:2px solid var(--text);border-radius:var(--radius);padding:14px;box-shadow:0 8px 24px rgba(0,0,0,0.2);display:none;flex-direction:column;gap:10px;z-index:9999}
+.sim-panel.active{display:flex}
+.sim-title{font-size:12px;font-weight:700;color:var(--text);text-transform:uppercase;letter-spacing:0.05em;border-bottom:1px solid var(--border);padding-bottom:5px;display:flex;justify-content:space-between;align-items:center}
+.sim-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin:3px 0}
+.sim-switch{position:relative;display:inline-block;width:34px;height:20px}
+.sim-switch input{opacity:0;width:0;height:0}
+.sim-slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background-color:#ccc;transition:.3s;border-radius:20px}
+.sim-slider:before{position:absolute;content:"";height:14px;width:14px;left:3px;bottom:3px;background-color:white;transition:.3s;border-radius:50%}
+.sim-switch input:checked + .sim-slider{background-color:var(--green)}
+.sim-switch input:checked + .sim-slider:before{transform:translateX(14px)}
+.sim-btn{padding:6px 10px;border-radius:var(--radius-sm);border:1px solid var(--border2);background:var(--surface2);font-size:11px;font-weight:600;color:var(--text);cursor:pointer;width:100%;text-align:center}
+.sim-btn:hover{background:var(--border2)}
+
+/* Desktop Split Layout override rules */
+@media (min-width: 900px) {
+  body {
+    background: #E0DDD5;
+  }
+  
+  .app-layout {
+    flex-direction: row;
+    align-items: stretch;
+    justify-content: center;
+    max-width: 1240px;
+    width: 100%;
+    gap: 32px;
+    padding: 20px;
+  }
+  
+  .phone {
+    width: 410px;
+    max-width: 410px;
+    min-height: 800px;
+    height: 800px;
+    display: flex !important;
+    flex-shrink: 0;
+  }
+  
+  .admin-frame {
+    flex: 1;
+    max-width: 800px;
+    min-height: 800px;
+    height: 800px;
+    display: flex !important;
+    border-radius: 24px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.12);
+  }
+  
+  .vsw {
+    display: none !important;
+  }
+  
+  .mobile-only {
+    display: none !important;
+  }
+  
+  .sim-fab {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+  }
+  
+  .sim-panel {
+    position: fixed;
+    bottom: 78px;
+    right: 24px;
+  }
+}
+</style>
+</head>
+<body>
+<div class="app-layout">
+  <div class="phone active-view" id="patient-device">
+<div class="statusbar"><span>9:41 AM</span><span>●●● 📶 🔋</span></div>
+
+<!-- VIEW SWITCHER -->
+<div class="vsw">
+  <button class="vsw-btn active" onclick="switchView('patient',this)">🙋 Patient</button>
+  <button class="vsw-btn" onclick="switchView('admin',this)">🏢 Admin</button>
+</div>
+
+<!-- ===== PATIENT APP ===== -->
+<div id="pat" style="display:flex;flex-direction:column;flex:1;overflow:hidden">
+
+<!-- HOME -->
+<div class="screen active" id="s-home">
+  <div class="home-header">
+    <div class="home-header-top">
+      <div><div class="app-brand">Token<span>Q</span></div><div class="loc">📍 Thanjavur, Tamil Nadu</div></div>
+      <div class="notif-btn" onclick="alert('No new notifications')">🔔</div>
+    </div>
+    <div class="search-bar"><span>🔍</span><input type="text" id="search-input" oninput="handleSearch(this.value)" placeholder="Search clinics…"/></div>
+  </div>
+  <!-- Category pills -->
+  <div class="cats" id="cats-all">
+    <div class="cat-pill active" onclick="switchCategory('All',this)">All</div>
+    <div class="cat-pill" onclick="switchCategory('General',this)">General</div>
+    <div class="cat-pill" onclick="switchCategory('Dental',this)">Dental</div>
+    <div class="cat-pill" onclick="switchCategory('Paediatric',this)">Paediatric</div>
+  </div>
+  <div class="scrollable">
+    <div class="pad">
+
+      <!-- CLINICS -->
+      <div id="clinic-section">
+        <div class="sec-label" style="display:flex;align-items:center;gap:6px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green)"></span>Clinics near you</div>
+        <div id="clinics-list-container">
+          <!-- Dynamic Clinics Rendered Here -->
+        </div>
+      </div>
+
+      <div class="sec-label">Your upcoming bookings</div>
+      <div id="upcoming-bookings-container">
+        <!-- Dynamic Bookings Rendered Here -->
+      </div>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <div class="bnav active" onclick="navTo('s-home',this)"><div class="bnav-icon">🏠</div>Home</div>
+    <div class="bnav" onclick="navTo('s-home',this)"><div class="bnav-icon">🔍</div>Search</div>
+    <div class="bnav" onclick="navTo('s-tokens',this)"><div class="bnav-icon">🎟️</div>Tokens</div>
+    <div class="bnav" onclick="navTo('s-profile',this)"><div class="bnav-icon">👤</div>Profile</div>
+  </div>
+</div>
+
+<!-- CLINIC DETAIL -->
+<div class="screen" id="s-clinic">
+  <div class="hero">
+    <div class="topbar" style="background:transparent;border:none;padding:0 0 13px;color:white">
+      <div class="back-btn" style="background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2);color:white" onclick="goTo('s-home')">←</div>
+      <div class="topbar-title" style="color:white">Clinic details</div>
+      <span class="pill pg" style="font-size:11px" id="c-status-badge">Open</span>
+    </div>
+    <div class="hero-row">
+      <div class="hero-icon" id="c-hero-icon">🏥</div>
+      <div>
+        <div class="hero-name" id="c-hero-name">Dr. Ramesh General Clinic</div>
+        <div class="hero-sub" id="c-hero-sub">Dr. Ramesh Kumar · MBBS, MD · General</div>
+        <div style="margin-top:6px"><span class="pill" style="background:rgba(255,255,255,.15);color:rgba(255,255,255,.9);font-size:11px" id="c-hero-rating">4.8 ⭐ · 142 reviews</span></div>
+      </div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-box"><div class="stat-num" id="c-stat-booked">18</div><div class="stat-lbl">Booked</div></div>
+      <div class="stat-box"><div class="stat-num" style="color:var(--green-mid)" id="c-stat-slots">22</div><div class="stat-lbl">Slots left</div></div>
+      <div class="stat-box"><div class="stat-num" style="color:#FBBF24" id="c-stat-wait">~45m</div><div class="stat-lbl">Est. wait</div></div>
+    </div>
+  </div>
+  <div class="scrollable">
+    <div class="pad">
+      <div class="sec-label">Info</div>
+      <div class="ilist">
+        <div class="irow"><span class="ilabel">🕕 Timings</span><span class="ival" style="color:var(--green-dark);font-weight:600" id="c-timings">6:00 AM – 9:30 AM</span></div>
+        <div class="irow"><span class="ilabel">📍 Address</span><span class="ival" id="c-address">Anna Nagar, Thanjavur</span></div>
+        <div class="irow"><span class="ilabel">💰 Fee</span><span class="ival" id="c-fee">₹100 consultation</span></div>
+        <div class="irow"><span class="ilabel">📞 Contact</span><span class="ival" style="color:var(--blue)" id="c-contact">+91 94430 XXXXX</span></div>
+      </div>
+      <div class="prog"><div class="prog-fill" style="width:45%" id="c-prog-fill"></div></div>
+      <div class="prog-lbl" id="c-prog-lbl">45% filled · 22 slots open today</div>
+      <div style="height:14px"></div>
+      <button class="btn-p" id="c-book-btn" onclick="startBooking('clinic')">🎟️ Book a token</button>
+      
+      <div id="c-announcement-container" style="margin-top:14px"></div>
+
+      <div class="sec-label">Reviews</div>
+      <div id="c-reviews-list">
+        <!-- Clinic reviews rendered here -->
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- BOOKING SCREEN (shared clinic + saloon) -->
+<div class="screen" id="s-book">
+  <div class="topbar">
+    <div class="back-btn" onclick="bookBack()">←</div>
+    <div class="topbar-title" id="book-title">Select slot</div>
+    <div id="book-type-badge" class="pill pg" style="font-size:11px">🏥 Clinic</div>
+  </div>
+  <div class="step-bar">
+    <div class="sdot act" id="sd1">1</div><div class="sline" id="sl1"></div>
+    <div class="sdot idle" id="sd2">2</div><div class="sline" id="sl2"></div>
+    <div class="sdot idle" id="sd3">3</div><div class="sline" id="sl3"></div>
+    <div class="sdot idle" id="sd4">4</div><div class="sline" id="sl4"></div>
+    <div class="sdot idle" id="sd5">5</div>
+  </div>
+  <div class="scrollable">
+    <div class="pad">
+
+      <!-- STEP 1: Slot -->
+      <div class="bstep active" id="bs1">
+        <div style="background:var(--surface2);border-radius:var(--radius-sm);padding:10px 13px;margin-bottom:16px;font-size:13px;color:var(--text2)" id="b-clinic-info">🏥 Dr. Ramesh General · 6:00 AM – 9:30 AM</div>
+        <div class="sec-label">Select time slot</div>
+        <div class="slot-grid" id="slot-grid">
+          <div class="slot-btn full">6:00 AM<span class="slot-count">Full</span></div>
+          <div class="slot-btn full">6:30 AM<span class="slot-count">Full</span></div>
+          <div class="slot-btn" onclick="selSlot(this,'7:00 AM')">7:00 AM<span class="slot-count">3 left</span></div>
+          <div class="slot-btn" onclick="selSlot(this,'7:30 AM')">7:30 AM<span class="slot-count">5 left</span></div>
+          <div class="slot-btn" onclick="selSlot(this,'8:00 AM')">8:00 AM<span class="slot-count">7 left</span></div>
+          <div class="slot-btn" onclick="selSlot(this,'8:30 AM')">8:30 AM<span class="slot-count">6 left</span></div>
+          <div class="slot-btn" onclick="selSlot(this,'9:00 AM')">9:00 AM<span class="slot-count">8 left</span></div>
+          <div class="slot-btn" onclick="selSlot(this,'9:30 AM')">9:30 AM<span class="slot-count">4 left</span></div>
+        </div>
+
+        <div style="height:8px"></div>
+        <button class="btn-p" onclick="bNext(2)">Continue →</button>
+      </div>
+
+      <!-- STEP 2: Who is this for -->
+      <div class="bstep" id="bs2">
+        <div class="sec-label">Who are you booking for?</div>
+        <div class="for-toggle">
+          <div class="for-btn sel" id="fb-self" onclick="selFor('self')"><span class="fi">🙋</span>Myself</div>
+          <div class="for-btn" id="fb-family" onclick="selFor('family')"><span class="fi">👨👩👧</span>Family member</div>
+          <div class="for-btn" id="fb-other" onclick="selFor('other')"><span class="fi">🤝</span>Someone else</div>
+        </div>
+        <div id="family-note" style="display:none" class="alert alert-a"><span>👶</span><div class="alert-txt"><strong>Booking for someone else</strong>Fill their details in the next step. Token will be in their name.</div></div>
+        <button class="btn-p" onclick="bNext(3)">Continue →</button>
+      </div>
+
+      <!-- STEP 3: Patient/Customer details -->
+      <div class="bstep" id="bs3">
+        <div class="sec-label" id="bs3-title">Patient details</div>
+        <div class="fg"><label class="fl">Full name</label><input class="fi-input" id="p-name" type="text" placeholder="e.g. Kavitha Rajan"/></div>
+        <div class="frow">
+          <div class="fg"><label class="fl">Age</label><input class="fi-input" id="p-age" type="number" placeholder="34" min="0" max="120"/></div>
+          <div class="fg"><label class="fl">Gender</label>
+            <div class="gender-toggle">
+              <div class="gbtn sel" id="gm" onclick="selGender('M')">Male</div>
+              <div class="gbtn" id="gf" onclick="selGender('F')">Female</div>
+              <div class="gbtn" id="go" onclick="selGender('O')">Other</div>
+            </div>
+          </div>
+        </div>
+        <div class="fg"><label class="fl">Phone</label><input class="fi-input" id="p-phone" type="tel" placeholder="+91 98765 43210"/></div>
+        <div class="fg" id="visit-row"><label class="fl">Visit type</label>
+          <select class="fi-select" id="p-visit"><option value="new">New patient</option><option value="returning">Returning patient</option></select>
+        </div>
+        <!-- Saloon: style notes instead of medication -->
+        <div class="fg" id="meds-row"><label class="fl">On any medication?</label>
+          <select class="fi-select" id="p-meds"><option value="no">No</option><option value="yes">Yes — will mention to doctor</option></select>
+        </div>
+
+        <button class="btn-p" onclick="bNext(4)">Continue →</button>
+      </div>
+
+      <!-- STEP 4: Complaint / Service notes -->
+      <div class="bstep" id="bs4">
+        <!-- Clinic complaint -->
+        <div id="complaint-section">
+          <div class="sec-label">Chief complaint</div>
+          <div style="font-size:13px;color:var(--text2);margin-bottom:10px">Select all that apply</div>
+          <div class="chips">
+            <div class="chip" onclick="toggleChip(this)">Fever</div>
+            <div class="chip" onclick="toggleChip(this)">Cold / Cough</div>
+            <div class="chip" onclick="toggleChip(this)">Headache</div>
+            <div class="chip" onclick="toggleChip(this)">Body pain</div>
+            <div class="chip" onclick="toggleChip(this)">Stomach ache</div>
+            <div class="chip" onclick="toggleChip(this)">Vomiting</div>
+            <div class="chip" onclick="toggleChip(this)">Skin issue</div>
+            <div class="chip" onclick="toggleChip(this)">Chest pain</div>
+            <div class="chip" onclick="toggleChip(this)">Weakness</div>
+            <div class="chip" onclick="toggleChip(this)">Follow-up</div>
+            <div class="chip" onclick="toggleChip(this)">Routine checkup</div>
+          </div>
+          <div class="fg"><label class="fl">Describe (optional)</label><textarea class="fi-textarea" id="p-complaint" placeholder="e.g. Fever for 2 days, not eating well…"></textarea></div>
+          <div class="fg"><label class="fl">Severity</label>
+            <select class="fi-select" id="p-severity">
+              <option>Mild — manageable</option>
+              <option>Moderate — affecting daily routine</option>
+              <option>Severe — urgent attention needed</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn-p" onclick="buildReview()">Review booking →</button>
+      </div>
+
+      <!-- STEP 5: Review -->
+      <div class="bstep" id="bs5">
+        <div class="sec-label">Review your booking</div>
+        <div class="rsum">
+          <div class="rsum-title" id="rv-icon">🏥 Booking summary</div>
+          <div class="rs-row"><span class="rs-l">Place</span><span class="rs-v" id="rv-place">Dr. Ramesh General</span></div>
+          <div class="rs-row"><span class="rs-l">Slot</span><span class="rs-v" id="rv-slot">7:00 AM</span></div>
+          <div class="rs-row"><span class="rs-l">Name</span><span class="rs-v" id="rv-name">—</span></div>
+          <div class="rs-row"><span class="rs-l">Age / Gender</span><span class="rs-v" id="rv-age">—</span></div>
+          <div class="rs-row"><span class="rs-l">Phone</span><span class="rs-v" id="rv-phone">—</span></div>
+          <div class="rs-row" id="rv-visit-row"><span class="rs-l">Visit type</span><span class="rs-v" id="rv-visit">New patient</span></div>
+          <div class="rs-row" id="rv-complaint-row"><span class="rs-l">Complaint</span><span class="rs-v" id="rv-complaint">—</span></div>
+          <div class="rs-row" id="rv-sev-row"><span class="rs-l">Severity</span><span class="rs-v" id="rv-sev">Mild</span></div>
+        </div>
+        <div class="rsum" style="background:var(--accent-light)">
+          <div class="rsum-title" id="rv-pay-title" style="color:var(--accent-dark)">💰 Payment</div>
+          <div class="rs-row" style="border-color:rgba(0,0,0,.07)"><span class="rs-l" style="color:var(--accent-dark)" id="rv-fee-lbl">Consultation fee</span><span class="rs-v" id="rv-fee">₹100</span></div>
+          <div class="rs-row" style="border-color:rgba(0,0,0,.07)"><span class="rs-l" style="color:var(--accent-dark)">Platform fee</span><span class="rs-v">₹5</span></div>
+          <div class="rs-row" style="border-bottom:none"><span class="rs-l" style="font-weight:600;color:var(--accent-dark)">Total</span><span class="rs-v" id="rv-total" style="font-size:16px;font-weight:700;color:var(--accent-dark)">₹105</span></div>
+        </div>
+        <button class="btn-p" id="pay-btn" onclick="goToPayment()">Confirm &amp; pay ₹105 →</button>
+        <div style="text-align:center;font-size:12px;color:var(--text3);margin-top:9px">Secured by Razorpay · Free cancellation before visit</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAYMENT -->
+<div class="screen" id="s-pay">
+  <div class="topbar"><div class="back-btn" onclick="goTo('s-book')">←</div><div class="topbar-title">Payment</div></div>
+  <div class="scrollable">
+    <div class="pad">
+      <div class="sec-label">Order summary</div>
+      <div class="ilist" style="margin-bottom:13px">
+        <div class="irow"><span class="ilabel">Place</span><span class="ival" id="pay-place">Dr. Ramesh General</span></div>
+        <div class="irow"><span class="ilabel">Slot</span><span class="ival" id="pay-slot">7:00 AM – 7:30 AM</span></div>
+        <div class="irow"><span class="ilabel">Fee</span><span class="ival" id="pay-fee">₹100</span></div>
+        <div class="irow"><span class="ilabel">Platform fee</span><span class="ival">₹5</span></div>
+      </div>
+      <div class="pay-total"><div class="pay-total-lbl">Total to pay</div><div class="pay-total-amt" id="pay-total">₹105</div></div>
+      <div class="sec-label">Pay via UPI</div>
+      <label class="upi-opt"><div class="upi-icon" style="background:#E8F5E9">🟢</div><div class="upi-name">Google Pay</div><input type="radio" name="upi" checked></label>
+      <label class="upi-opt"><div class="upi-icon" style="background:#F3E5F5">🟣</div><div class="upi-name">PhonePe</div><input type="radio" name="upi"></label>
+      <label class="upi-opt"><div class="upi-icon" style="background:#E3F2FD">🔵</div><div class="upi-name">Paytm</div><input type="radio" name="upi"></label>
+      <label class="upi-opt"><div class="upi-icon" style="background:var(--surface2)">💳</div><div class="upi-name">Other UPI ID</div><input type="radio" name="upi"></label>
+      <div style="height:14px"></div>
+      <button class="btn-p" id="pay-confirm-btn" onclick="confirmPayment()">🔒 Pay &amp; confirm token</button>
+      <div style="text-align:center;font-size:12px;color:var(--text3);margin-top:9px">Secured by Razorpay · UPI encrypted</div>
+    </div>
+  </div>
+</div>
+
+<!-- TOKEN CONFIRMED / LIVE TRACKER -->
+<div class="screen" id="s-token">
+  <div class="token-hero" id="token-hero-bg">
+    <div class="back-btn" style="background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2);color:white;margin-bottom:16px" onclick="goTo('s-home')">←</div>
+    <div class="token-lbl">YOUR TOKEN NUMBER</div>
+    <div class="token-num" id="t-token-num">A-19</div>
+    <div class="token-clinic" id="t-biz-name">Dr. Ramesh General Clinic</div>
+    <div class="loc" style="color:rgba(255,255,255,0.7);text-align:center;margin-top:4px" id="t-biz-addr">📍 Anna Nagar, Thanjavur</div>
+  </div>
+  <div class="scrollable">
+    <div class="pad">
+      <!-- Live Tracker -->
+      <div class="qtracker">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <span style="font-size:13px;font-weight:600;color:var(--text)">Live Queue Tracker</span>
+          <span class="pill pb" style="font-family:'DM Mono',monospace" id="t-wait-est">~45 min wait</span>
+        </div>
+        <div style="display:flex;align-items:center;margin-bottom:12px">
+          <span class="qt-lbl" style="color:var(--accent-dark)" id="t-serving-badge">A-12 serving now</span>
+          <div class="qt-dots" id="t-tracker-dots">
+            <!-- Rendered dynamically -->
+          </div>
+          <span class="qt-lbl" id="t-ahead-lbl">7 ahead</span>
+        </div>
+        <div class="alert alert-g" id="t-alert-box" style="margin-bottom:0">
+          <span>🔔</span>
+          <div class="alert-txt" id="t-alert-txt"><strong>Stay updated!</strong> We will alert you when there are 2 people ahead of you.</div>
+        </div>
+      </div>
+
+      <div class="sec-label">Booking details</div>
+      <div class="ilist" style="margin-bottom:16px">
+        <div class="irow"><span class="ilabel">🙋 Patient Name</span><span class="ival" id="t-name">Kavitha Rajan</span></div>
+        <div class="irow"><span class="ilabel">📅 Time Slot</span><span class="ival" id="t-slot">7:00 AM (Today)</span></div>
+        <div class="irow" id="t-svc-row" style="display:none"><span class="ilabel">✂️ Service</span><span class="ival" id="t-svc">-</span></div>
+        <div class="irow" id="t-sty-row" style="display:none"><span class="ilabel">👤 Stylist</span><span class="ival" id="t-sty">-</span></div>
+        <div class="irow"><span class="ilabel">📞 Phone</span><span class="ival" id="t-phone">+91 98765 43210</span></div>
+        <div class="irow" id="t-visit-row"><span class="ilabel">📋 Visit Type</span><span class="ival" id="t-visit">New Patient</span></div>
+        <div class="irow" id="t-details-row"><span class="ilabel">🤒 Complaint</span><span class="ival" id="t-details">Fever, Cold / Cough</span></div>
+      </div>
+
+      <div class="alert alert-b" style="margin-bottom:16px;display:none" id="t-announcement-box">
+        <span>📢</span>
+        <div class="alert-txt" id="t-announcement-txt"><strong>Doctor's announcement:</strong> Normal clinic timings. Please arrive 10 min before your estimated turn.</div>
+      </div>
+
+      <button class="btn-s" style="margin-bottom:10px" onclick="mockGetDirections()">🗺️ Get directions</button>
+      <button class="btn-s" style="margin-bottom:10px" onclick="mockCallBusiness()">📞 Call business</button>
+      <button class="btn-s" id="t-cancel-btn" style="color:var(--red);border-color:rgba(163,45,45,0.2);background:var(--red-light);margin-bottom:20px" onclick="cancelTokenAction()">❌ Cancel Booking</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOKENS LIST SCREEN -->
+<div class="screen" id="s-tokens">
+  <div class="topbar">
+    <div class="topbar-title">My Bookings</div>
+  </div>
+  <div class="scrollable">
+    <div class="pad">
+      <div class="sec-label">Active Tokens</div>
+      <div id="active-tokens-list">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <div class="sec-label">Past Bookings</div>
+      <div id="past-bookings-list">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <div class="bnav" onclick="navTo('s-home',this)"><div class="bnav-icon">🏠</div>Home</div>
+    <div class="bnav" onclick="navTo('s-home',this)"><div class="bnav-icon">🔍</div>Search</div>
+    <div class="bnav active" onclick="navTo('s-tokens',this)"><div class="bnav-icon">🎟️</div>Tokens</div>
+    <div class="bnav" onclick="navTo('s-profile',this)"><div class="bnav-icon">👤</div>Profile</div>
+  </div>
+</div>
+
+<!-- PROFILE SCREEN -->
+<div class="screen" id="s-profile">
+  <div class="topbar">
+    <div class="topbar-title">My Profile</div>
+  </div>
+  <div class="scrollable">
+    <div class="pad">
+      <div style="text-align:center;padding:24px 0 16px">
+        <div style="width:72px;height:72px;border-radius:50%;background:var(--accent-light);color:var(--accent-dark);font-size:28px;font-weight:600;display:flex;align-items:center;justify-content:center;margin:0 auto 10px">KR</div>
+        <div style="font-size:18px;font-weight:600;color:var(--text)">Kavitha Rajan</div>
+        <div style="font-size:13px;color:var(--text2)">+91 98765 43210</div>
+      </div>
+      
+      <div class="sec-label">Queue Savings Tracker</div>
+      <div class="card" style="background:var(--accent-light);border-color:var(--accent-mid);cursor:default">
+        <div style="display:flex;gap:14px;align-items:center">
+          <div style="font-size:32px">⏰</div>
+          <div>
+            <div style="font-size:16px;font-weight:600;color:var(--accent-dark)">~6.5 Hours Saved</div>
+            <div style="font-size:12px;color:var(--text2)">By tracking queues live and arriving just-in-time.</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="sec-label">Account details</div>
+      <div class="ilist" style="margin-bottom:16px">
+        <div class="irow"><span class="ilabel">Age / Gender</span><span class="ival">34 / Female</span></div>
+        <div class="irow"><span class="ilabel">Default Payment</span><span class="ival">Google Pay (UPI)</span></div>
+        <div class="irow"><span class="ilabel">Notifications</span><span class="ival" style="color:var(--green);font-weight:600">Enabled (SMS + Web)</span></div>
+      </div>
+      
+      <div class="sec-label">App Preferences</div>
+      <div class="card" onclick="alert('Notification settings updated')" style="padding:12px 16px;margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:14px;color:var(--text);font-weight:500">Push Notifications</span>
+          <span style="color:var(--green)">ON</span>
+        </div>
+      </div>
+      <div class="card" onclick="alert('Location permissions updated')" style="padding:12px 16px;margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:14px;color:var(--text);font-weight:500">Location Access</span>
+          <span style="color:var(--text3)">While using app</span>
+        </div>
+      </div>
+      
+      <button class="btn-s" style="margin-top:20px;color:var(--red);border-color:rgba(163,45,45,0.2)" onclick="alert('Mock Logout Successful!')">Log out</button>
+    </div>
+  </div>
+  <div class="bottom-nav">
+    <div class="bnav" onclick="navTo('s-home',this)"><div class="bnav-icon">🏠</div>Home</div>
+    <div class="bnav" onclick="navTo('s-home',this)"><div class="bnav-icon">🔍</div>Search</div>
+    <div class="bnav" onclick="navTo('s-tokens',this)"><div class="bnav-icon">🎟️</div>Tokens</div>
+    <div class="bnav active" onclick="navTo('s-profile',this)"><div class="bnav-icon">👤</div>Profile</div>
+  </div>
+</div>
+
+</div> <!-- ===== END OF PATIENT APP ===== -->
+</div> <!-- ===== END OF PATIENT DEVICE ===== -->
+
+
+<!-- ===== ADMIN DEVICE ===== -->
+<div class="admin-frame" id="admin-device">
+  <div class="statusbar mobile-only"><span>9:41 AM</span><span>●●● 📶 🔋</span></div>
+  <div class="vsw mobile-only">
+    <button class="vsw-btn" onclick="switchView('patient',this)">🙋 Patient</button>
+    <button class="vsw-btn active" onclick="switchView('admin',this)">🏢 Admin</button>
+  </div>
+
+<!-- ===== ADMIN APP ===== -->
+<div id="adm" style="display:flex;flex-direction:column;flex:1;overflow:hidden">
+  <div class="admin-hdr">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div class="admin-name" id="adm-biz-name">Dr. Ramesh General Clinic</div>
+      <!-- Select business to manage -->
+      <select id="adm-biz-select" onchange="switchAdminBusiness(this.value)" style="background:rgba(255,255,255,0.15);border:none;color:white;padding:5px 8px;border-radius:6px;font-size:12px;outline:none;font-family:'DM Sans',sans-serif;cursor:pointer">
+        <option value="clinic-ramesh" style="color:#000">Dr. Ramesh General</option>
+        <option value="clinic-smile" style="color:#000">Smile Dental Care</option>
+        <option value="clinic-sakthi" style="color:#000">Sakthi Paediatric</option>
+      </select>
+    </div>
+    <div class="admin-sub" id="adm-biz-sub">General Physician · Thanjavur</div>
+    
+    <div class="stat-grid4">
+      <div class="stat4"><div class="stat4-num" id="adm-stat-booked">18</div><div class="stat4-lbl">Booked</div></div>
+      <div class="stat4"><div class="stat4-num" id="adm-stat-serving" style="color:var(--green-mid)">A-12</div><div class="stat4-lbl">Serving</div></div>
+      <div class="stat4"><div class="stat4-num" id="adm-stat-waiting" style="color:#FBBF24">7</div><div class="stat4-lbl">Waiting</div></div>
+      <div class="stat4"><div class="stat4-num" id="adm-stat-slots">22</div><div class="stat4-lbl">Slots Left</div></div>
+    </div>
+  </div>
+  
+  <div class="admin-tabs">
+    <div class="atab active" id="atab-active" onclick="switchAdminTab('active')">Active Queue</div>
+    <div class="atab" id="atab-history" onclick="switchAdminTab('history')">History</div>
+    <div class="atab" id="atab-controls" onclick="switchAdminTab('controls')">Controls</div>
+  </div>
+  
+  <div class="scrollable">
+    <div class="pad" id="adm-content">
+      <!-- Dynamic Admin Content Rendered Here -->
+    </div>
+  </div>
+</div> <!-- ===== END OF ADMIN APP ===== -->
+
+
+<!-- ===== SIMULATOR FLOATING CARD ===== -->
+<div class="sim-fab" onclick="toggleSimPanel()">⚙️</div>
+<div class="sim-panel" id="sim-panel">
+  <div class="sim-title">
+    <span>Queue Simulator</span>
+    <span style="font-size:10px;color:var(--text3);cursor:pointer" onclick="toggleSimPanel()">Close ✕</span>
+  </div>
+  <div class="sim-row">
+    <span>Auto-Serve Patients</span>
+    <label class="sim-switch">
+      <input type="checkbox" id="sim-chk-serve" onchange="toggleSimServe(this.checked)">
+      <span class="sim-slider"></span>
+    </label>
+  </div>
+  <div class="sim-row">
+    <span>Auto-Book Patients</span>
+    <label class="sim-switch">
+      <input type="checkbox" id="sim-chk-book" onchange="toggleSimBook(this.checked)">
+      <span class="sim-slider"></span>
+    </label>
+  </div>
+  <div style="border-top:1px solid var(--border);margin-top:6px;padding-top:6px;display:grid;grid-template-columns:1fr 1fr;gap:6px">
+    <button class="sim-btn" onclick="simTriggerServe()">+ Serve Next</button>
+    <button class="sim-btn" onclick="simTriggerBook()">+ Book Patient</button>
+  </div>
+</div>
+
+</div> <!-- ===== END OF PHONE CONTAINER ===== -->
+
+
+<!-- ===== JAVASCRIPT STATE ENGINE ===== -->
+<script>
+// Default DB definition
+const defaultState = {
+  businesses: [
+    {
+      id: "clinic-ramesh",
+      name: "Dr. Ramesh General Clinic",
+      type: "clinic",
+      category: "General",
+      icon: "🏥",
+      bg: "#E1F5EE",
+      distance: "1.2 km",
+      rating: "4.8",
+      openStatus: "Open",
+      timings: "6:00 AM – 9:30 AM",
+      address: "Anna Nagar, Thanjavur",
+      fee: 100,
+      contact: "+91 94430 12345",
+      totalSlots: 40,
+      slotsLeft: 22,
+      waitEst: "45m",
+      currentServing: 12,
+      announcement: "Please arrive 10 mins before your estimated wait time.",
+      queue: [
+        { id: "Q1", token: "A-13", name: "Murugan K.", status: "waiting", phone: "+91 94421 98765", age: 42, gender: "M", visitType: "returning", severity: "Mild", complaints: ["Follow-up"], desc: "Routine health checkup" },
+        { id: "Q2", token: "A-14", name: "Priya S.", status: "waiting", phone: "+91 98452 45678", age: 29, gender: "F", visitType: "new", severity: "Moderate", complaints: ["Fever", "Headache"], desc: "Fever since yesterday" },
+        { id: "Q3", token: "A-15", name: "Raja G.", status: "waiting", phone: "+91 90431 34567", age: 51, gender: "M", visitType: "returning", severity: "Mild", complaints: ["Routine checkup"], desc: "BP checkup" },
+        { id: "Q4", token: "A-16", name: "Ananthi K.", status: "waiting", phone: "+91 81223 23456", age: 36, gender: "F", visitType: "new", severity: "Mild", complaints: ["Skin issue"], desc: "Rashes on arm" },
+        { id: "Q5", token: "A-17", name: "Baskar R.", status: "waiting", phone: "+91 97891 12345", age: 48, gender: "M", visitType: "returning", severity: "Moderate", complaints: ["Body pain"], desc: "Fever and joint pain" },
+        { id: "Q6", token: "A-18", name: "Chitra M.", status: "waiting", phone: "+91 95002 98765", age: 62, gender: "F", visitType: "new", severity: "Severe", complaints: ["Chest pain"], desc: "Mild chest tightness" },
+        { id: "Q7", token: "A-19", name: "Kavitha Rajan", status: "waiting", phone: "+91 98765 43210", age: 34, gender: "F", visitType: "new", severity: "Mild", complaints: ["Fever", "Cold / Cough"], desc: "Mild cold and body pain", isUser: true }
+      ]
+    },
+    {
+      id: "clinic-smile",
+      name: "Smile Dental Care",
+      type: "clinic",
+      category: "Dental",
+      icon: "🦷",
+      bg: "#FAEEDA",
+      distance: "2.8 km",
+      rating: "4.5",
+      openStatus: "Open",
+      timings: "9:00 AM – 1:00 PM",
+      address: "Medical College Road, Thanjavur",
+      fee: 200,
+      contact: "+91 94431 23456",
+      totalSlots: 20,
+      slotsLeft: 15,
+      waitEst: "15m",
+      currentServing: 4,
+      announcement: "",
+      queue: [
+        { id: "Q8", token: "D-05", name: "Saravanan T.", status: "waiting", phone: "+91 94451 99999", age: 25, gender: "M", visitType: "new", severity: "Mild", complaints: ["Toothache"], desc: "Wisdom tooth pain" }
+      ]
+    },
+    {
+      id: "clinic-sakthi",
+      name: "Sakthi Paediatric Clinic",
+      type: "clinic",
+      category: "Paediatric",
+      icon: "👶",
+      bg: "#FBEAF0",
+      distance: "3.5 km",
+      rating: "4.7",
+      openStatus: "Busy",
+      timings: "5:00 PM – 9:00 PM",
+      address: "Srinivasam Pillai Road, Thanjavur",
+      fee: 150,
+      contact: "+91 98425 34567",
+      totalSlots: 40,
+      slotsLeft: 39,
+      waitEst: "2h",
+      currentServing: 18,
+      announcement: "Heavy rush today. Please expect longer wait times.",
+      queue: [
+        { id: "Q9", token: "P-19", name: "Baby Tharun", status: "waiting", phone: "+91 98455 12121", age: 4, gender: "M", visitType: "new", severity: "Moderate", complaints: ["Fever"], desc: "High fever" }
+      ]
+    }
+  ],
+  userBookings: [
+    { id: "B1", token: "A-19", businessId: "clinic-ramesh", slot: "7:00 AM", status: "waiting", date: "Today", fee: 100 }
+  ],
+  pastBookings: [
+    { id: "P_B1", token: "A-03", businessId: "clinic-ramesh", slot: "6:30 AM", status: "completed", date: "Yesterday", fee: 100 }
+  ]
+};
+
+// State variable
+let db = {};
+
+// Active state parameters
+let activeBusinessId = null;
+let activeTokenId = null;
+let bookingData = {};
+let currentView = "patient";
+let activeVertical = "all";
+let activeCategory = "All";
+let adminBusinessId = "clinic-ramesh";
+let adminTab = "active";
+let searchQuery = "";
+
+// Simulator intervals
+let simAutoServe = false;
+let simAutoBook = false;
+let simIntervalServe = null;
+let simIntervalBook = null;
+
+// Initialize app
+function initApp() {
+  const localData = localStorage.getItem("tokenq_state_data");
+  if (localData) {
+    try {
+      db = JSON.parse(localData);
+    } catch (e) {
+      db = defaultState;
+    }
+  } else {
+    db = defaultState;
+    localStorage.setItem("tokenq_state_data", JSON.stringify(db));
+  }
+  
+  // Render initial elements
+  renderHome();
+  renderCategoryPills();
+}
+
+// Router & Screen Switcher
+function goTo(screenId) {
+  document.querySelectorAll(".screen").forEach(scr => {
+    scr.classList.remove("active");
+  });
+  const target = document.getElementById(screenId);
+  if (target) {
+    target.classList.add("active");
+    target.scrollTop = 0;
+  }
+  
+  // Custom screen triggers
+  if (screenId === "s-home") {
+    renderHome();
+  } else if (screenId === "s-tokens") {
+    renderMyTokens();
+  } else if (screenId === "s-profile") {
+    // Standard profile, fields are static for Kavitha Rajan
+  }
+}
+
+function navTo(screenId, btn) {
+  // Update active state in bottom-nav
+  document.querySelectorAll(".bnav").forEach(b => b.classList.remove("active"));
+  if (btn) {
+    btn.classList.add("active");
+  } else {
+    // Find matching button dynamically
+    const navs = document.querySelectorAll(`.bnav[onclick*="${screenId}"]`);
+    if (navs.length) navs[0].classList.add("active");
+  }
+  goTo(screenId);
+}
+
+function switchView(view, btn) {
+  document.querySelectorAll(".vsw-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  currentView = view;
+  
+  if (view === "patient") {
+    document.getElementById("pat").style.display = "flex";
+    document.getElementById("adm").style.display = "none";
+    navTo("s-home");
+  } else {
+    document.getElementById("pat").style.display = "none";
+    document.getElementById("adm").style.display = "flex";
+    renderAdminDashboard();
+  }
+}
+
+// Render dynamic category pills
+// Render dynamic category pills
+function renderCategoryPills() {
+  const catContainer = document.getElementById("cats-all");
+  const categories = ["All", "General", "Dental", "Paediatric"];
+  
+  catContainer.innerHTML = categories.map(cat => `
+    <div class="cat-pill ${cat === activeCategory ? 'active' : ''}" onclick="switchCategory('${cat}', this)">${cat}</div>
+  `).join("");
+}
+
+function switchCategory(cat, btn) {
+  document.querySelectorAll(".cat-pill").forEach(pill => pill.classList.remove("active"));
+  btn.classList.add("active");
+  activeCategory = cat;
+  renderHome();
+}
+
+function handleSearch(val) {
+  searchQuery = val.toLowerCase().trim();
+  renderHome();
+}
+
+// Render patient Home screen lists
+function renderHome() {
+  const clinicsContainer = document.getElementById("clinics-list-container");
+  
+  const filtered = db.businesses.filter(biz => {
+    // Search filter
+    const matchesSearch = biz.name.toLowerCase().includes(searchQuery) || biz.category.toLowerCase().includes(searchQuery);
+    // Category filter
+    const matchesCategory = activeCategory === "All" || biz.category === activeCategory;
+    return matchesSearch && matchesCategory;
+  });
+  
+  // Render clinics
+  const clinics = filtered.filter(biz => biz.type === "clinic");
+  if (clinics.length === 0) {
+    document.getElementById("clinic-section").style.display = "none";
+  } else {
+    document.getElementById("clinic-section").style.display = "block";
+    clinicsContainer.innerHTML = clinics.map(biz => {
+      const activeQueueCount = biz.queue.filter(q => q.status === "waiting" || q.status === "checked-in" || q.status === "serving").length;
+      return `
+        <div class="card" onclick="openDetail('${biz.id}')">
+          <div class="card-row">
+            <div class="card-icon" style="background:${biz.bg}">${biz.icon}</div>
+            <div style="flex:1">
+              <div class="card-name">${biz.name}</div>
+              <div class="card-meta">📍 ${biz.distance} · ${biz.category}</div>
+              <div class="card-pills">
+                <span class="pill ${biz.openStatus === 'Open' ? 'pg' : biz.openStatus === 'Busy' ? 'pa' : 'pr'}">${biz.openStatus}</span>
+                <span class="pill pa">${activeQueueCount}/${biz.totalSlots} tokens</span>
+                <span class="pill pb">~${biz.waitEst} wait</span>
+              </div>
+            </div>
+            <div class="rating">${biz.rating} ⭐</div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+  
+  // Render upcoming bookings on patient Home screen
+  renderHomeUpcomingBookings();
+}
+
+function renderHomeUpcomingBookings() {
+  const container = document.getElementById("upcoming-bookings-container");
+  const activeBookings = db.userBookings.filter(b => b.status === "waiting" || b.status === "serving");
+  
+  if (activeBookings.length === 0) {
+    container.innerHTML = `<div style="text-align:center;font-size:13px;color:var(--text3);padding:14px 0">No upcoming bookings for today</div>`;
+    return;
+  }
+  
+  container.innerHTML = activeBookings.map(booking => {
+    const biz = db.businesses.find(b => b.id === booking.businessId);
+    if (!biz) return "";
+    
+    let infoText = "";
+    if (booking.status === "serving") {
+      infoText = `<span style="color:var(--green);font-weight:600">Being served now! Go in.</span>`;
+    } else {
+      const activeQueue = biz.queue.filter(q => q.status === "waiting" || q.status === "checked-in" || q.status === "serving");
+      const userIndexInQueue = activeQueue.findIndex(q => q.token === booking.token);
+      const prefix = "A";
+      
+      if (userIndexInQueue === -1) {
+        infoText = `<span style="color:var(--text3)">Booking active</span>`;
+      } else {
+        const ahead = userIndexInQueue;
+        infoText = `<span style="color:var(--green);font-weight:600">${prefix}-${biz.currentServing} serving now · ${ahead} ahead of you</span>`;
+      }
+    }
+    
+    return `
+      <div class="notice" style="border-color:var(--green);cursor:pointer" onclick="openTokenTracker('${booking.id}')">
+        🎟️ <strong style="color:var(--text)">Token ${booking.token}</strong> · ${biz.name} · ${booking.slot}<br>
+        ${infoText}
+      </div>
+    `;
+  }).join("");
+}
+
+// Open Detail Page
+function openDetail(id) {
+  activeBusinessId = id;
+  const biz = db.businesses.find(b => b.id === id);
+  if (!biz) return;
+  
+  const activeQueueCount = biz.queue.filter(q => q.status === "waiting" || q.status === "checked-in" || q.status === "serving").length;
+  const reviewsListHTML = `
+    <div class="card" style="cursor:default">
+      <div style="font-size:13px;font-weight:600;color:var(--text)">Priya S.</div>
+      <div style="font-size:12px;color:#B07D10;margin:3px 0">⭐⭐⭐⭐⭐ · Yesterday</div>
+      <div style="font-size:13px;color:var(--text2)">Got the alert when my turn was near and arrived just in time. No waiting at all.</div>
+    </div>
+    <div class="card" style="cursor:default">
+      <div style="font-size:13px;font-weight:600;color:var(--text)">Murugan K.</div>
+      <div style="font-size:12px;color:#B07D10;margin:3px 0">⭐⭐⭐⭐ · 3 days ago</div>
+      <div style="font-size:13px;color:var(--text2)">Really useful app. Saved me from waiting 2 hours like before.</div>
+    </div>
+  `;
+  
+  // Populate clinic detail
+  document.getElementById("c-status-badge").className = `pill ${biz.openStatus === 'Open' ? 'pg' : biz.openStatus === 'Busy' ? 'pa' : 'pr'}`;
+  document.getElementById("c-status-badge").textContent = biz.openStatus;
+  document.getElementById("c-hero-icon").textContent = biz.icon;
+  document.getElementById("c-hero-name").textContent = biz.name;
+  document.getElementById("c-hero-sub").textContent = biz.category;
+  document.getElementById("c-hero-rating").textContent = `${biz.rating} ⭐ · 142 reviews`;
+  document.getElementById("c-stat-booked").textContent = activeQueueCount;
+  document.getElementById("c-stat-slots").textContent = biz.totalSlots - activeQueueCount;
+  document.getElementById("c-stat-wait").textContent = `~${biz.waitEst}`;
+  
+  document.getElementById("c-timings").textContent = biz.timings;
+  document.getElementById("c-address").textContent = biz.address;
+  document.getElementById("c-fee").textContent = `₹${biz.fee} consultation`;
+  document.getElementById("c-contact").textContent = biz.contact;
+  
+  const fillPercent = Math.min(100, Math.round((activeQueueCount / biz.totalSlots) * 100));
+  document.getElementById("c-prog-fill").style.width = `${fillPercent}%`;
+  document.getElementById("c-prog-lbl").textContent = `${fillPercent}% filled · ${biz.totalSlots - activeQueueCount} slots open today`;
+  
+  // Set clinic announcement
+  const annBox = document.getElementById("c-announcement-container");
+  if (biz.announcement) {
+    annBox.innerHTML = `
+      <div class="alert alert-b" style="margin-bottom:12px">
+        <span>📢</span>
+        <div class="alert-txt"><strong>Announcement:</strong> ${biz.announcement}</div>
+      </div>
+    `;
+  } else {
+    annBox.innerHTML = "";
+  }
+  
+  document.getElementById("c-reviews-list").innerHTML = reviewsListHTML;
+  
+  // Disable book button if Closed
+  const bookBtn = document.getElementById("c-book-btn");
+  if (biz.openStatus === "Closed") {
+    bookBtn.textContent = "Closed";
+    bookBtn.disabled = true;
+    bookBtn.style.opacity = 0.5;
+  } else {
+    bookBtn.textContent = "🎟️ Book a token";
+    bookBtn.disabled = false;
+    bookBtn.style.opacity = 1;
+  }
+  
+  goTo("s-clinic");
+}
+
+// Booking Flow Logics
+function startBooking() {
+  const biz = db.businesses.find(b => b.id === activeBusinessId);
+  if (!biz) return;
+  
+  // Set initial wizard data
+  bookingData = {
+    businessId: activeBusinessId,
+    slot: "",
+    forTarget: "self",
+    patientName: "Kavitha Rajan",
+    patientAge: "34",
+    patientGender: "F",
+    patientPhone: "+91 98765 43210",
+    visitType: "new",
+    medication: "no",
+    complaints: [],
+    complaintDesc: "",
+    severity: "Mild — manageable",
+    servicePrice: biz.fee
+  };
+  
+  // Configure Step 1 UI badge and title
+  document.getElementById("book-title").textContent = "Select slot";
+  document.getElementById("book-type-badge").textContent = "🏥 Clinic";
+  document.getElementById("book-type-badge").className = "pill pg";
+  document.getElementById("b-clinic-info").textContent = `${biz.icon} ${biz.name} · ${biz.timings}`;
+  
+  // Setup slots grid
+  renderBookingSlots();
+  
+  // Setup inputs in step 3
+  document.getElementById("p-name").value = bookingData.patientName;
+  document.getElementById("p-age").value = bookingData.patientAge;
+  document.getElementById("p-phone").value = bookingData.patientPhone;
+  document.getElementById("p-visit").value = bookingData.visitType;
+  document.getElementById("p-meds").value = bookingData.medication;
+  
+  // Gender buttons setup
+  document.querySelectorAll(".gender-toggle .gbtn").forEach(b => b.classList.remove("sel"));
+  document.getElementById("gf").classList.add("sel");
+  
+  // Step 4 toggles
+  document.getElementById("complaint-section").style.display = "block";
+  
+  // Reset all step chips active states
+  document.querySelectorAll(".chips .chip").forEach(c => c.classList.remove("sel"));
+  document.getElementById("p-complaint").value = "";
+  document.getElementById("p-severity").selectedIndex = 0;
+  
+  // Reset step dot indicators
+  document.querySelectorAll(".sdot").forEach(d => { d.className = "sdot idle"; });
+  document.getElementById("sd1").className = "sdot act";
+  document.querySelectorAll(".sline").forEach(l => l.classList.remove("done"));
+  
+  // Show step 1
+  document.querySelectorAll(".bstep").forEach(s => s.classList.remove("active"));
+  document.getElementById("bs1").classList.add("active");
+  
+  goTo("s-book");
+}
+
+function renderBookingSlots() {
+  const biz = db.businesses.find(b => b.id === activeBusinessId);
+  if (!biz) return;
+  
+  const grid = document.getElementById("slot-grid");
+  const slots = ["6:00 AM", "6:30 AM", "7:00 AM", "7:30 AM", "8:00 AM", "8:30 AM", "9:00 AM", "9:30 AM"];
+  
+  grid.innerHTML = slots.map(slot => {
+    // Count how many are booked in this slot
+    const bookedInSlot = biz.queue.filter(q => q.slot === slot || (slot === "7:00 AM" && q.token === "A-19")).length;
+    let statusText = "";
+    let isFull = false;
+    
+    // Max 3 bookings per 30 mins for clinic
+    const maxCapacity = 3;
+    const slotsLeft = maxCapacity - bookedInSlot;
+    if (slotsLeft <= 0) {
+      statusText = "Full";
+      isFull = true;
+    } else {
+      statusText = `${slotsLeft} left`;
+    }
+    
+    const isSel = bookingData.slot === slot;
+    
+    return `
+      <div class="slot-btn ${isFull ? 'full' : ''} ${isSel ? 'sel' : ''}" 
+           onclick="${isFull ? '' : `selSlot(this, '${slot}')`}">
+        ${slot}
+        <span class="slot-count">${statusText}</span>
+      </div>
+    `;
+  }).join("");
+}
+
+function selSlot(btn, time) {
+  document.querySelectorAll("#slot-grid .slot-btn").forEach(b => b.classList.remove("sel"));
+  btn.classList.add("sel");
+  bookingData.slot = time;
+}
+
+function selSvc(btn, name, priceStr, duration) {
+  document.querySelectorAll("#svc-section .svc-card").forEach(c => c.classList.remove("sel"));
+  btn.classList.add("sel");
+  bookingData.service = name;
+  bookingData.servicePrice = parseInt(priceStr.replace("₹", ""));
+  bookingData.serviceDuration = duration;
+}
+
+function selStylist(btn, name) {
+  document.querySelectorAll("#svc-section .stylist-card").forEach(c => c.classList.remove("sel"));
+  btn.classList.add("sel");
+  bookingData.stylist = name;
+}
+
+function selFor(target) {
+  bookingData.forTarget = target;
+  document.querySelectorAll(".for-toggle .for-btn").forEach(b => b.classList.remove("sel"));
+  
+  const noteBox = document.getElementById("family-note");
+  if (target === "self") {
+    document.getElementById("fb-self").classList.add("sel");
+    noteBox.style.display = "none";
+    
+    // Prepopulate Kavitha
+    document.getElementById("p-name").value = "Kavitha Rajan";
+    document.getElementById("p-age").value = "34";
+    document.getElementById("p-phone").value = "+91 98765 43210";
+    
+    document.querySelectorAll(".gender-toggle .gbtn").forEach(b => b.classList.remove("sel"));
+    document.getElementById("gf").classList.add("sel");
+    bookingData.patientGender = "F";
+  } else {
+    noteBox.style.display = "flex";
+    if (target === "family") {
+      document.getElementById("fb-family").classList.add("sel");
+      noteBox.querySelector("strong").textContent = "Booking for a family member";
+    } else {
+      document.getElementById("fb-other").classList.add("sel");
+      noteBox.querySelector("strong").textContent = "Booking for someone else";
+    }
+    
+    // Clear details for custom typing
+    document.getElementById("p-name").value = "";
+    document.getElementById("p-age").value = "";
+    document.getElementById("p-phone").value = "";
+    
+    document.querySelectorAll(".gender-toggle .gbtn").forEach(b => b.classList.remove("sel"));
+    document.getElementById("gm").classList.add("sel");
+    bookingData.patientGender = "M";
+  }
+}
+
+function selGender(g) {
+  bookingData.patientGender = g;
+  document.querySelectorAll(".gender-toggle .gbtn").forEach(b => b.classList.remove("sel"));
+  if (g === "M") document.getElementById("gm").classList.add("sel");
+  else if (g === "F") document.getElementById("gf").classList.add("sel");
+  else document.getElementById("go").classList.add("sel");
+}
+
+function toggleChip(chip) {
+  chip.classList.toggle("sel");
+}
+
+function bookBack() {
+  // Find current active step
+  let curStep = 1;
+  document.querySelectorAll(".bstep").forEach((s, idx) => {
+    if (s.classList.contains("active")) curStep = idx + 1;
+  });
+  
+  if (curStep === 1) {
+    // Go back to details page
+    const biz = db.businesses.find(b => b.id === activeBusinessId);
+    goTo("s-clinic");
+  } else {
+    // Go back one step
+    const prevStep = curStep - 1;
+    document.querySelectorAll(".bstep").forEach(s => s.classList.remove("active"));
+    document.getElementById(`bs${prevStep}`).classList.add("active");
+    
+    // Update step dots
+    document.getElementById(`sd${curStep}`).className = "sdot idle";
+    document.getElementById(`sd${prevStep}`).className = "sdot act";
+    document.getElementById(`sl${prevStep}`).classList.remove("done");
+  }
+}
+
+function bNext(step) {
+  const biz = db.businesses.find(b => b.id === activeBusinessId);
+  
+  // Validation
+  if (step === 2) {
+    if (!bookingData.slot) {
+      alert("Please select a time slot first.");
+      return;
+    }
+  } else if (step === 3) {
+    // Step 2 target selection doesn't require verification
+  } else if (step === 4) {
+    // Validate Step 3 details inputs
+    const name = document.getElementById("p-name").value.trim();
+    const age = document.getElementById("p-age").value.trim();
+    const phone = document.getElementById("p-phone").value.trim();
+    
+    if (!name) {
+      alert("Please enter patient full name.");
+      return;
+    }
+    if (!age || parseInt(age) <= 0 || parseInt(age) > 120) {
+      alert("Please enter a valid age.");
+      return;
+    }
+    if (!phone || phone.length < 10) {
+      alert("Please enter a valid phone number (at least 10 digits).");
+      return;
+    }
+    
+    bookingData.patientName = name;
+    bookingData.patientAge = age;
+    bookingData.patientPhone = phone;
+    bookingData.visitType = document.getElementById("p-visit").value;
+    bookingData.medication = document.getElementById("p-meds").value;
+  }
+  
+  // Proceed to next step screen
+  document.querySelectorAll(".bstep").forEach(s => s.classList.remove("active"));
+  document.getElementById(`bs${step}`).classList.add("active");
+  
+  // Update step dots
+  const prevStep = step - 1;
+  document.getElementById(`sd${prevStep}`).className = "sdot done";
+  document.getElementById(`sd${step}`).className = "sdot act";
+  document.getElementById(`sl${prevStep}`).classList.add("done");
+}
+
+function buildReview() {
+  const biz = db.businesses.find(b => b.id === activeBusinessId);
+  
+  // Load data from inputs in step 4
+  const complaints = [];
+  document.querySelectorAll("#complaint-section .chips .chip.sel").forEach(c => {
+    complaints.push(c.textContent);
+  });
+  bookingData.complaints = complaints;
+  bookingData.complaintDesc = document.getElementById("p-complaint").value.trim();
+  bookingData.severity = document.getElementById("p-severity").value;
+  
+  // Build review UI
+  document.getElementById("rv-icon").innerHTML = `${biz.icon} Booking summary`;
+  document.getElementById("rv-place").textContent = biz.name;
+  document.getElementById("rv-slot").textContent = bookingData.slot;
+  document.getElementById("rv-name").textContent = bookingData.patientName;
+  
+  const genderMap = { M: "Male", F: "Female", O: "Other" };
+  document.getElementById("rv-age").textContent = `${bookingData.patientAge} yrs / ${genderMap[bookingData.patientGender]}`;
+  document.getElementById("rv-phone").textContent = bookingData.patientPhone;
+  
+  document.getElementById("rv-visit").textContent = bookingData.visitType === "new" ? "New Patient" : "Returning Patient";
+  const compText = bookingData.complaints.join(", ") + (bookingData.complaintDesc ? ` (${bookingData.complaintDesc})` : "");
+  document.getElementById("rv-complaint").textContent = compText || "None specified";
+  document.getElementById("rv-sev").textContent = bookingData.severity;
+  
+  // Pricing
+  document.getElementById("rv-fee-lbl").textContent = "Consultation fee";
+  document.getElementById("rv-fee").textContent = `₹${biz.fee}`;
+  const total = biz.fee + 5;
+  bookingData.totalFee = total;
+  document.getElementById("rv-total").textContent = `₹${total}`;
+  document.getElementById("pay-btn").textContent = `Confirm & pay ₹${total} →`;
+  
+  bNext(5);
+}
+
+// Payment details transition
+function goToPayment() {
+  const biz = db.businesses.find(b => b.id === bookingData.businessId);
+  document.getElementById("pay-place").textContent = biz.name;
+  document.getElementById("pay-slot").textContent = `${bookingData.slot} (Today)`;
+  document.getElementById("pay-fee").textContent = document.getElementById("rv-fee").textContent;
+  document.getElementById("pay-total").textContent = document.getElementById("rv-total").textContent;
+  
+  goTo("s-pay");
+}
+
+function confirmPayment() {
+  const biz = db.businesses.find(b => b.id === bookingData.businessId);
+  if (!biz) return;
+  
+  // Calculate next token number based on business ID
+  const prefix = biz.id === "clinic-smile" ? "D" : (biz.id === "clinic-sakthi" ? "P" : "A");
+  
+  // Find highest token currently in active queue
+  let nextTokenNum = 1;
+  const activeTokens = biz.queue.map(q => parseInt(q.token.split("-")[1])).filter(num => !isNaN(num));
+  if (activeTokens.length > 0) {
+    nextTokenNum = Math.max(...activeTokens) + 1;
+  } else {
+    // Use fallback based on serving stats
+    nextTokenNum = biz.currentServing + biz.queue.length + 1;
+  }
+  
+  const tokenString = `${prefix}-${String(nextTokenNum).padStart(2, '0')}`;
+  const bookingId = "BK_" + Date.now();
+  
+  // Create user booking object
+  const newBooking = {
+    id: bookingId,
+    token: tokenString,
+    businessId: biz.id,
+    slot: bookingData.slot,
+    status: "waiting",
+    date: "Today",
+    fee: bookingData.totalFee
+  };
+  
+  // Create queue object for business
+  const newQueueItem = {
+    id: "Q_" + Date.now(),
+    token: tokenString,
+    name: bookingData.patientName,
+    status: "waiting",
+    phone: bookingData.patientPhone,
+    age: parseInt(bookingData.patientAge),
+    gender: bookingData.patientGender,
+    visitType: bookingData.visitType,
+    severity: bookingData.severity || "Mild",
+    complaints: bookingData.complaints || [],
+    desc: bookingData.complaintDesc || "",
+    fee: bookingData.totalFee,
+    isUser: true
+  };
+  
+  // Save to DB
+  biz.queue.push(newQueueItem);
+  db.userBookings.push(newBooking);
+  
+  // Recalculate stats
+  biz.slotsLeft = Math.max(0, biz.slotsLeft - 1);
+  
+  // Save state
+  localStorage.setItem("tokenq_state_data", JSON.stringify(db));
+  
+  alert(`Payment successful! Token ${tokenString} confirmed.`);
+  
+  activeTokenId = bookingId;
+  openTokenTracker(bookingId);
+}
+
+// Token Detail Screen (Tracker)
+function openTokenTracker(bookingId) {
+  activeTokenId = bookingId;
+  const booking = db.userBookings.find(b => b.id === bookingId) || db.pastBookings.find(b => b.id === bookingId);
+  if (!booking) return;
+  
+  const biz = db.businesses.find(b => b.id === booking.businessId);
+  if (!biz) return;
+  
+  // Retrieve queue card item details
+  const queueItem = biz.queue.find(q => q.token === booking.token) || {
+    name: "Kavitha Rajan",
+    phone: "+91 98765 43210",
+    visitType: "new",
+    desc: "Routine review",
+    service: "",
+    stylist: ""
+  };
+  
+  document.getElementById("t-token-num").textContent = booking.token;
+  document.getElementById("t-biz-name").textContent = biz.name;
+  document.getElementById("t-biz-addr").textContent = `📍 ${biz.address}`;
+  
+  document.getElementById("t-name").textContent = queueItem.name;
+  document.getElementById("t-slot").textContent = `${booking.slot} (${booking.date})`;
+  document.getElementById("t-phone").textContent = queueItem.phone;
+  
+  const visitRow = document.getElementById("t-visit-row");
+  const detailsRow = document.getElementById("t-details-row");
+  
+  visitRow.style.display = "flex";
+  detailsRow.style.display = "flex";
+  
+  document.getElementById("t-visit").textContent = queueItem.visitType === "new" ? "New Patient" : "Returning Patient";
+  document.getElementById("t-details").textContent = queueItem.desc || "Regular checkup";
+  document.getElementById("t-details-row").querySelector(".ilabel").textContent = "🤒 Complaint";
+  
+  // Calculate wait estimate and ahead count
+  const prefix = biz.id === "clinic-smile" ? "D" : (biz.id === "clinic-sakthi" ? "P" : "A");
+  const activeQueue = biz.queue.filter(q => q.status === "waiting" || q.status === "checked-in" || q.status === "serving");
+  const userIndexInQueue = activeQueue.findIndex(q => q.token === booking.token);
+  
+  const aheadBox = document.getElementById("t-ahead-lbl");
+  const badgeBox = document.getElementById("t-serving-badge");
+  const dotsContainer = document.getElementById("t-tracker-dots");
+  const waitBox = document.getElementById("t-wait-est");
+  const cancelBtn = document.getElementById("t-cancel-btn");
+  
+  // Render dot tracker
+  dotsContainer.innerHTML = "";
+  
+  if (booking.status === "completed") {
+    badgeBox.textContent = "Finished";
+    aheadBox.textContent = "Done";
+    waitBox.textContent = "Completed";
+    waitBox.className = "pill pg";
+    cancelBtn.style.display = "none";
+    dotsContainer.innerHTML = `<div class="qt-dot done" style="flex:none;width:100px;text-align:center;line-height:5px;color:#fff;font-size:10px">Session Completed</div>`;
+  } else if (booking.status === "cancelled") {
+    badgeBox.textContent = "Cancelled";
+    aheadBox.textContent = "Cancelled";
+    waitBox.textContent = "Cancelled";
+    waitBox.className = "pill pr";
+    cancelBtn.style.display = "none";
+    dotsContainer.innerHTML = `<div class="qt-dot" style="flex:none;width:100px;background:var(--red-light);color:var(--red);font-size:10px;text-align:center;line-height:5px">Booking Cancelled</div>`;
+  } else if (booking.status === "serving" || (userIndexInQueue !== -1 && activeQueue[userIndexInQueue].status === "serving")) {
+    badgeBox.textContent = "Serving You Now!";
+    aheadBox.textContent = "0 ahead";
+    waitBox.textContent = "In progress";
+    waitBox.className = "pill pg";
+    cancelBtn.style.display = "none";
+    dotsContainer.innerHTML = `<div class="qt-dot cur" style="flex:none;width:100px;text-align:center;line-height:5px;color:#fff;font-size:10px">Serving Now</div>`;
+  } else {
+    // Normal tracker calculation
+    cancelBtn.style.display = "block";
+    badgeBox.textContent = `${prefix}-${biz.currentServing} serving now`;
+    waitBox.className = "pill pb";
+    
+    if (userIndexInQueue === -1) {
+      // Inactive or checked out
+      aheadBox.textContent = "Not in queue";
+      waitBox.textContent = "N/A";
+    } else {
+      const ahead = userIndexInQueue;
+      aheadBox.textContent = `${ahead} ahead`;
+      
+      // Est wait: 6 minutes per person
+      const timeVal = ahead * (biz.type === "clinic" ? 6 : 15);
+      waitBox.textContent = `~${timeVal} min wait`;
+      
+      // Render queue dots: max 7 dots
+      const numDots = Math.max(5, Math.min(7, activeQueue.length));
+      for (let i = 0; i < numDots; i++) {
+        const dot = document.createElement("div");
+        dot.className = "qt-dot";
+        if (i < userIndexInQueue) {
+          dot.classList.add("done");
+        } else if (i === userIndexInQueue) {
+          dot.classList.add("cur"); // Active user
+        }
+        dotsContainer.appendChild(dot);
+      }
+      
+      // Update alerts
+      const alertBox = document.getElementById("t-alert-txt");
+      if (ahead <= 2) {
+        alertBox.innerHTML = `<strong>It is almost your turn!</strong> Please arrive at the clinic premises immediately.`;
+        document.getElementById("t-alert-box").className = "alert alert-a";
+      } else {
+        alertBox.innerHTML = `<strong>Stay updated!</strong> We will alert you when there are 2 people ahead of you.`;
+        document.getElementById("t-alert-box").className = "alert alert-g";
+      }
+    }
+  }
+  
+  // Set Announcement box
+  const annBox = document.getElementById("t-announcement-box");
+  const annTxt = document.getElementById("t-announcement-txt");
+  if (biz.announcement) {
+    annBox.style.display = "flex";
+    annTxt.innerHTML = `<strong>Announcement:</strong> ${biz.announcement}`;
+  } else {
+    annBox.style.display = "none";
+  }
+  
+  goTo("s-token");
+}
+
+function cancelTokenAction() {
+  if (confirm("Are you sure you want to cancel this booking?")) {
+    const booking = db.userBookings.find(b => b.id === activeTokenId);
+    if (!booking) return;
+    
+    // Set status to cancelled in state
+    booking.status = "cancelled";
+    
+    const biz = db.businesses.find(b => b.id === booking.businessId);
+    if (biz) {
+      const qIdx = biz.queue.findIndex(q => q.token === booking.token);
+      if (qIdx !== -1) {
+        biz.queue[qIdx].status = "cancelled";
+      }
+      biz.slotsLeft = Math.min(biz.totalSlots, biz.slotsLeft + 1);
+    }
+    
+    // Save state
+    localStorage.setItem("tokenq_state_data", JSON.stringify(db));
+    
+    alert("Booking cancelled successfully.");
+    openTokenTracker(activeTokenId);
+  }
+}
+
+// Render patient My Tokens screen list
+function renderMyTokens() {
+  const activeContainer = document.getElementById("active-tokens-list");
+  const pastContainer = document.getElementById("past-bookings-list");
+  
+  const activeList = db.userBookings.filter(b => b.status === "waiting" || b.status === "serving");
+  const pastList = [...db.userBookings.filter(b => b.status === "completed" || b.status === "cancelled"), ...db.pastBookings];
+  
+  // Render active tokens
+  if (activeList.length === 0) {
+    activeContainer.innerHTML = `<div style="text-align:center;font-size:13px;color:var(--text3);padding:16px 0">No active token queue bookings.</div>`;
+  } else {
+    activeContainer.innerHTML = activeList.map(booking => {
+      const biz = db.businesses.find(b => b.id === booking.businessId);
+      if (!biz) return "";
+      
+      const activeQueue = biz.queue.filter(q => q.status === "waiting" || q.status === "checked-in" || q.status === "serving");
+      const userIndex = activeQueue.findIndex(q => q.token === booking.token);
+      const ahead = userIndex !== -1 ? userIndex : 0;
+      
+      return `
+        <div class="card" onclick="openTokenTracker('${booking.id}')">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <span class="pill pp" style="background:${biz.bg};color:var(--text);font-weight:600">${biz.icon} ${biz.name}</span>
+            <span class="pill ${booking.status === 'serving' ? 'pg' : 'pa'}">${booking.status.toUpperCase()}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:flex-end">
+            <div>
+              <div style="font-size:12px;color:var(--text2)">Slot: ${booking.slot} · ${booking.date}</div>
+              <div style="font-size:13px;font-weight:600;color:var(--accent-dark);margin-top:4px">
+                ${booking.status === 'serving' ? 'Serving now!' : `${ahead} ahead of you`}
+              </div>
+            </div>
+            <div style="font-family:'DM Mono',monospace;font-size:18px;font-weight:600;color:var(--text)">${booking.token}</div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+  
+  // Render past bookings
+  if (pastList.length === 0) {
+    pastContainer.innerHTML = `<div style="text-align:center;font-size:13px;color:var(--text3);padding:16px 0">No past bookings.</div>`;
+  } else {
+    pastContainer.innerHTML = pastList.map(booking => {
+      const biz = db.businesses.find(b => b.id === booking.businessId);
+      if (!biz) return "";
+      return `
+        <div class="card" onclick="openTokenTracker('${booking.id}')" style="opacity:0.75">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <span style="font-size:13px;font-weight:500;color:var(--text)">${biz.icon} ${biz.name}</span>
+            <span class="pill ${booking.status === 'completed' ? 'pg' : 'pgr'}">${booking.status}</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:12px;color:var(--text2)">${booking.slot} · ${booking.date}</span>
+            <span style="font-family:'DM Mono',monospace;font-size:14px;font-weight:600">${booking.token}</span>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+}
+
+// Switch managed business in Admin Mode
+function switchAdminBusiness(id) {
+  adminBusinessId = id;
+  renderAdminDashboard();
+}
+
+function switchAdminTab(tab) {
+  adminTab = tab;
+  document.querySelectorAll(".admin-tabs .atab").forEach(t => t.classList.remove("active"));
+  document.getElementById(`atab-${tab}`).classList.add("active");
+  renderAdminDashboard();
+}
+
+// Render Admin Dashboard
+function renderAdminDashboard() {
+  const biz = db.businesses.find(b => b.id === adminBusinessId);
+  if (!biz) return;
+  
+  // Select dropdown option sync
+  document.getElementById("adm-biz-select").value = adminBusinessId;
+  
+  // Populate stats headers
+  const activeQueue = biz.queue.filter(q => q.status === "waiting" || q.status === "checked-in" || q.status === "serving");
+  const completedQueue = biz.queue.filter(q => q.status === "completed");
+  const waitingCount = biz.queue.filter(q => q.status === "waiting" || q.status === "checked-in").length;
+  
+  document.getElementById("adm-biz-name").textContent = biz.name;
+  document.getElementById("adm-biz-sub").textContent = `${biz.category} · ${biz.address}`;
+  
+  const prefix = biz.id === "clinic-smile" ? "D" : (biz.id === "clinic-sakthi" ? "P" : "A");
+  document.getElementById("adm-stat-booked").textContent = activeQueue.length + completedQueue.length;
+  document.getElementById("adm-stat-serving").textContent = biz.currentServing ? `${prefix}-${biz.currentServing}` : "None";
+  document.getElementById("adm-stat-waiting").textContent = waitingCount;
+  document.getElementById("adm-stat-slots").textContent = biz.totalSlots - activeQueue.length;
+  
+  const content = document.getElementById("adm-content");
+  
+  if (adminTab === "active") {
+    if (activeQueue.length === 0) {
+      content.innerHTML = `<div style="text-align:center;color:var(--text3);font-size:13px;padding:32px 0">Queue is empty. No active sessions today.</div>`;
+      return;
+    }
+    
+    content.innerHTML = activeQueue.map(item => {
+      let actionBtns = "";
+      if (item.status === "waiting") {
+        actionBtns = `
+          <button class="btn-acc" onclick="adminSetStatus('${item.token}', 'checked-in')">Check-in</button>
+          <button class="btn-rej" onclick="adminSetStatus('${item.token}', 'cancelled')">Cancel</button>
+        `;
+      } else if (item.status === "checked-in") {
+        actionBtns = `
+          <button class="btn-acc" style="background:var(--text);color:#fff" onclick="adminServeNext('${item.token}')">Call Next</button>
+          <button class="btn-rej" onclick="adminSetStatus('${item.token}', 'cancelled')">No Show</button>
+        `;
+      } else if (item.status === "serving") {
+        actionBtns = `
+          <button class="btn-done" style="background:var(--green);color:#fff" onclick="adminSetStatus('${item.token}', 'completed')">Done</button>
+          <button class="btn-rej" onclick="adminSetStatus('${item.token}', 'cancelled')">No Show</button>
+        `;
+      }
+      
+      const badgeColor = item.status === "serving" ? "var(--green)" : item.status === "checked-in" ? "var(--amber)" : "var(--text3)";
+      const itemDesc = item.complaints.join(", ");
+      
+      return `
+        <div class="qi">
+          <div class="tkbadge" style="background:${badgeColor};color:#fff">${item.token}</div>
+          <div style="flex:1">
+            <div class="qi-name">${item.name} ${item.isUser ? '<span class="pill pp" style="font-size:9px">YOU</span>' : ''}</div>
+            <div class="qi-det">${item.slot} · ${itemDesc} · Age ${item.age}</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-shrink:0">
+            ${actionBtns}
+          </div>
+        </div>
+      `;
+    }).join("");
+    
+  } else if (adminTab === "history") {
+    const historyQueue = biz.queue.filter(q => q.status === "completed" || q.status === "cancelled");
+    if (historyQueue.length === 0) {
+      content.innerHTML = `<div style="text-align:center;color:var(--text3);font-size:13px;padding:32px 0">No session history records yet.</div>`;
+      return;
+    }
+    
+    content.innerHTML = historyQueue.map(item => {
+      const badgeBg = item.status === "completed" ? "var(--green-light)" : "var(--red-light)";
+      const badgeColor = item.status === "completed" ? "var(--green-dark)" : "var(--red)";
+      
+      return `
+        <div class="qi" style="opacity:0.8">
+          <div class="tkbadge" style="background:${badgeBg};color:${badgeColor}">${item.token}</div>
+          <div style="flex:1">
+            <div class="qi-name">${item.name}</div>
+            <div class="qi-det">${item.slot} · Age ${item.age} · ${item.status.toUpperCase()}</div>
+          </div>
+          <div style="font-size:12px;font-weight:600;color:var(--text2)">
+            ${item.status === 'completed' ? 'Finished' : 'Cancelled'}
+          </div>
+        </div>
+      `;
+    }).join("");
+    
+  } else if (adminTab === "controls") {
+    content.innerHTML = `
+      <div class="ctrl-card">
+        <div class="ctrl-title">Adjust Daily Limit Capacity</div>
+        <div class="lim-row">
+          <button class="lim-btn" onclick="adminAdjustLimit(-5)">-5</button>
+          <button class="lim-btn" onclick="adminAdjustLimit(-1)">-</button>
+          <div class="lim-val" id="adm-ctrl-limit">${biz.totalSlots}</div>
+          <button class="lim-btn" onclick="adminAdjustLimit(1)">+</button>
+          <button class="lim-btn" onclick="adminAdjustLimit(5)">+5</button>
+        </div>
+      </div>
+      
+      <div class="ctrl-card">
+        <div class="ctrl-title">Triage Status</div>
+        <select class="fi-select" style="margin-bottom:12px" onchange="adminSetOpenStatus(this.value)">
+          <option value="Open" ${biz.openStatus === 'Open' ? 'selected' : ''}>🟢 Open (Normal wait times)</option>
+          <option value="Busy" ${biz.openStatus === 'Busy' ? 'selected' : ''}>🟡 Busy (Expected delays)</option>
+          <option value="Closed" ${biz.openStatus === 'Closed' ? 'selected' : ''}>🔴 Closed (No new bookings)</option>
+        </select>
+      </div>
+
+      <div class="ctrl-card">
+        <div class="ctrl-title">Custom Announcement Banner</div>
+        <textarea class="fi-textarea" id="adm-ctrl-ann" placeholder="e.g. Doctor is running 15 min late due to emergency checkup…" style="margin-bottom:10px">${biz.announcement || ''}</textarea>
+        <button class="btn-p" onclick="adminPublishAnnouncement()">Publish Announcement</button>
+      </div>
+    `;
+  }
+}
+
+// Admin Action Callbacks
+function adminSetStatus(token, status) {
+  const biz = db.businesses.find(b => b.id === adminBusinessId);
+  if (!biz) return;
+  
+  const item = biz.queue.find(q => q.token === token);
+  if (!item) return;
+  
+  item.status = status;
+  
+  // Also sync patient-side userBookings if this is a user booking
+  const patientBooking = db.userBookings.find(b => b.token === token && b.businessId === biz.id);
+  if (patientBooking) {
+    patientBooking.status = status;
+  }
+  
+  if (status === "completed" || status === "cancelled") {
+    // If we completed/cancelled the token, restore slots
+    biz.slotsLeft = Math.min(biz.totalSlots, biz.slotsLeft + 1);
+    
+    // Clear serving number if it matched
+    const tokenNum = parseInt(token.split("-")[1]);
+    if (biz.currentServing === tokenNum) {
+      biz.currentServing = 0;
+    }
+  }
+  
+  localStorage.setItem("tokenq_state_data", JSON.stringify(db));
+  renderAdminDashboard();
+}
+
+// Custom check-in serving logic
+function adminServeNext(token) {
+  const biz = db.businesses.find(b => b.id === adminBusinessId);
+  if (!biz) return;
+  
+  const tokenNum = parseInt(token.split("-")[1]);
+  biz.currentServing = tokenNum;
+  
+  // Auto-complete the previously serving token if any
+  biz.queue.forEach(q => {
+    if (q.status === "serving") {
+      q.status = "completed";
+      const pb = db.userBookings.find(b => b.token === q.token && b.businessId === biz.id);
+      if (pb) pb.status = "completed";
+    }
+  });
+  
+  // Set this token status to serving
+  const item = biz.queue.find(q => q.token === token);
+  if (item) {
+    item.status = "serving";
+    const pb = db.userBookings.find(b => b.token === token && b.businessId === biz.id);
+    if (pb) pb.status = "serving";
+  }
+  
+  localStorage.setItem("tokenq_state_data", JSON.stringify(db));
+  renderAdminDashboard();
+}
+
+function adminAdjustLimit(val) {
+  const biz = db.businesses.find(b => b.id === adminBusinessId);
+  if (!biz) return;
+  
+  biz.totalSlots = Math.max(5, biz.totalSlots + val);
+  document.getElementById("adm-ctrl-limit").textContent = biz.totalSlots;
+  
+  localStorage.setItem("tokenq_state_data", JSON.stringify(db));
+  renderAdminDashboard();
+}
+
+function adminSetOpenStatus(status) {
+  const biz = db.businesses.find(b => b.id === adminBusinessId);
+  if (!biz) return;
+  
+  biz.openStatus = status;
+  localStorage.setItem("tokenq_state_data", JSON.stringify(db));
+  renderAdminDashboard();
+}
+
+function adminPublishAnnouncement() {
+  const biz = db.businesses.find(b => b.id === adminBusinessId);
+  if (!biz) return;
+  
+  const text = document.getElementById("adm-ctrl-ann").value.trim();
+  biz.announcement = text;
+  
+  localStorage.setItem("tokenq_state_data", JSON.stringify(db));
+  alert("Announcement published and synced to patient screens.");
+  renderAdminDashboard();
+}
+
+// Client Side Actions Mocking
+function mockGetDirections() {
+  alert("Mock GPS navigation triggered: Loading directions to business address in Thanjavur.");
+}
+
+function mockCallBusiness() {
+  const biz = db.businesses.find(b => b.id === activeBusinessId || (activeTokenId && b.id === db.userBookings.find(ub => ub.id === activeTokenId)?.businessId));
+  if (biz) {
+    alert(`Mock Calling business: Dialing ${biz.contact}`);
+  } else {
+    alert("Mock Calling business: Phone line open.");
+  }
+}
+
+// Queue Simulator Panel
+function toggleSimPanel() {
+  document.getElementById("sim-panel").classList.toggle("active");
+}
+
+function toggleSimServe(checked) {
+  simAutoServe = checked;
+  if (checked) {
+    simIntervalServe = setInterval(simTriggerServe, 8000);
+  } else {
+    clearInterval(simIntervalServe);
+    simIntervalServe = null;
+  }
+}
+
+function toggleSimBook(checked) {
+  simAutoBook = checked;
+  if (checked) {
+    simIntervalBook = setInterval(simTriggerBook, 15000);
+  } else {
+    clearInterval(simIntervalBook);
+    simIntervalBook = null;
+  }
+}
+
+// Simulate calling next in active business
+function simTriggerServe() {
+  const targetBizId = currentView === "admin" ? adminBusinessId : "clinic-ramesh";
+  const biz = db.businesses.find(b => b.id === targetBizId);
+  if (!biz) return;
+  
+  const activeQueue = biz.queue.filter(q => q.status === "waiting" || q.status === "checked-in" || q.status === "serving");
+  if (activeQueue.length === 0) return;
+  
+  const servingIdx = activeQueue.findIndex(q => q.status === "serving");
+  
+  if (servingIdx === -1) {
+    const item = activeQueue[0];
+    item.status = "serving";
+    biz.currentServing = parseInt(item.token.split("-")[1]);
+    const pb = db.userBookings.find(b => b.token === item.token && b.businessId === biz.id);
+    if (pb) pb.status = "serving";
+  } else {
+    const oldItem = activeQueue[servingIdx];
+    oldItem.status = "completed";
+    biz.slotsLeft = Math.min(biz.totalSlots, biz.slotsLeft + 1);
+    const pbOld = db.userBookings.find(b => b.token === oldItem.token && b.businessId === biz.id);
+    if (pbOld) pbOld.status = "completed";
+    
+    if (servingIdx + 1 < activeQueue.length) {
+      const newItem = activeQueue[servingIdx + 1];
+      newItem.status = "serving";
+      biz.currentServing = parseInt(newItem.token.split("-")[1]);
+      const pbNew = db.userBookings.find(b => b.token === newItem.token && b.businessId === biz.id);
+      if (pbNew) pbNew.status = "serving";
+    } else {
+      biz.currentServing = 0;
+    }
+  }
+  
+  localStorage.setItem("tokenq_state_data", JSON.stringify(db));
+  
+  if (currentView === "admin") {
+    renderAdminDashboard();
+  } else {
+    renderHome();
+    if (activeTokenId) {
+      openTokenTracker(activeTokenId);
+    }
+  }
+}
+
+// Simulate booking a new patient
+function simTriggerBook() {
+  const bizList = db.businesses.filter(b => b.openStatus !== "Closed");
+  if (bizList.length === 0) return;
+  
+  const biz = bizList[Math.floor(Math.random() * bizList.length)];
+  const nameList = ["Rajesh Kumar", "Deepa G.", "Sanjay Ram", "Bhuvanesh R.", "Nandhini K.", "Vimal S.", "Abirami T.", "Kamalesh R.", "Sangeetha M."];
+  const randName = nameList[Math.floor(Math.random() * nameList.length)];
+  const randAge = Math.floor(Math.random() * 50) + 15;
+  const randGender = Math.random() > 0.5 ? "M" : "F";
+  
+  const prefix = biz.id === "clinic-smile" ? "D" : (biz.id === "clinic-sakthi" ? "P" : "A");
+  let nextTokenNum = 1;
+  const activeTokens = biz.queue.map(q => parseInt(q.token.split("-")[1])).filter(num => !isNaN(num));
+  if (activeTokens.length > 0) {
+    nextTokenNum = Math.max(...activeTokens) + 1;
+  } else {
+    nextTokenNum = biz.currentServing + 1;
+  }
+  const tokenString = `${prefix}-${String(nextTokenNum).padStart(2, '0')}`;
+  
+  const slots = ["7:00 AM", "7:30 AM", "8:00 AM", "8:30 AM"];
+  const randSlot = slots[Math.floor(Math.random() * slots.length)];
+  
+  const newQueueItem = {
+    id: "Q_SIM_" + Date.now(),
+    token: tokenString,
+    name: randName,
+    status: "waiting",
+    phone: "+91 9444" + Math.floor(100000 + Math.random() * 900000),
+    age: randAge,
+    gender: randGender,
+    visitType: Math.random() > 0.6 ? "returning" : "new",
+    severity: "Mild",
+    complaints: ["Follow-up"],
+    desc: "Simulated auto check-in",
+    fee: biz.fee
+  };
+  
+  biz.queue.push(newQueueItem);
+  biz.slotsLeft = Math.max(0, biz.slotsLeft - 1);
+  
+  localStorage.setItem("tokenq_state_data", JSON.stringify(db));
+  
+  if (currentView === "admin") {
+    renderAdminDashboard();
+  } else {
+    renderHome();
+    if (activeTokenId) {
+      openTokenTracker(activeTokenId);
+    }
+  }
+}
+
+// Window Load setup
+window.onload = function() {
+  initApp();
+};
+</script>
+</body>
+</html>
